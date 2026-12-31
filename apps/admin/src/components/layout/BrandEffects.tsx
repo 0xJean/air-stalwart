@@ -1,13 +1,14 @@
 /*
  * SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
  *
+ * Modified by Air contributors on 2026-12-31.
  * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
  */
 
 import { useLayoutEffect } from 'react';
 import { useBrand } from '@/data/branding';
 import { brandCss } from '@/lib/brandStyle';
-import { rememberBrandScheme, systemTheme, useUIStore } from '@/stores/uiStore';
+import { rememberBrandScheme, useUIStore } from '@/stores/uiStore';
 
 const STYLE_ID = 'stalwart-brand-style';
 
@@ -58,7 +59,7 @@ export function BrandEffects() {
 
   useLayoutEffect(() => {
     const forced = scheme === 'light' || scheme === 'dark' ? scheme : null;
-    applyDefaultScheme(forced ?? systemTheme());
+    applyDefaultScheme(forced ?? 'light');
     if (!loading) rememberBrandScheme(forced);
   }, [scheme, loading, applyDefaultScheme]);
 

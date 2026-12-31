@@ -1,0 +1,29 @@
+name: Community package
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.22.1
+      - run: npm ci --ignore-scripts
+      - run: npm run setup
+      - run: npm run check
+      - run: npm run build
+      - run: cd output/release && sha256sum -c SHA256SUMS
+      - name: Rebuild the supplied source in a clean directory
+        run: |
+          destination=$(mktemp -d)
+          unzip -q output/release/air-source.zip -d "$destination"
+          (cd "$destination" && npm ci --ignore-scripts && npm run setup && npm run build)
+          diff output/release/SHA256SUMS "$destination/output/release/SHA256SUMS"
+      - run: npx playwright install --with-deps chromium webkit
+      - run: docker pull --platform linux/amd64 stalwartlabs/stalwart:v1.4.0
+      - run: npm run test:install

@@ -1,6 +1,7 @@
 /*
  * SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
  *
+ * Modified by Air contributors on 2026-12-31.
  * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
  */
 
@@ -115,10 +116,10 @@ function applyThemeClass(theme: Theme) {
 export const useUIStore = create<UIState>()(
   persist(
     (set, get) => ({
-      theme: storedBrandScheme() ?? systemTheme(),
+      theme: storedBrandScheme() ?? 'light',
       themeChoice: null,
       cookieNotice: null,
-      sidebarOpen: typeof window !== 'undefined' ? (window.matchMedia?.('(min-width: 768px)').matches ?? true) : true,
+      sidebarOpen: typeof window !== 'undefined' ? (window.matchMedia?.('(min-width: 1024px)').matches ?? true) : true,
       activeSection: '',
 
       toggleTheme: () => {

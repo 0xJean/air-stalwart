@@ -1,9 +1,12 @@
 /*
  * SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
  *
+ * Modified by Air contributors on 2026-12-31.
  * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
  */
 
+import i18n from '@/i18n';
+import { display, localizedSchema } from '@/i18n/labels';
 import { create } from 'zustand';
 import { layoutViewFor } from '@/lib/layout';
 import type { Schema, LayoutSubItem } from '@/types/schema';
@@ -21,6 +24,7 @@ export interface SearchIndexEntry {
 
 interface SchemaState {
   schema: Schema | null;
+  original: Schema | null;
   isLoaded: boolean;
   viewToSection: Record<string, string>;
   searchIndex: SearchIndexEntry[];
@@ -164,18 +168,38 @@ function buildSearchIndex(
 
 export const useSchemaStore = create<SchemaState>()((set) => ({
   schema: null,
+  original: null,
   isLoaded: false,
   viewToSection: {},
   searchIndex: [],
 
-  setSchema: (schema) => {
+  setSchema: (original) => {
+    const schema = localizedSchema(original, i18n.language);
     const { viewToSection, linkEntries } = walkLayouts(schema);
     const searchIndex = buildSearchIndex(schema, viewToSection, linkEntries);
+    if (schema !== original) {
+      const english = buildSearchIndex(original, viewToSection, walkLayouts(original).linkEntries);
+      searchIndex.forEach((entry, i) => {
+        entry.breadcrumb = entry.breadcrumb
+          .split(' > ')
+          .map((part) => display(part))
+          .join(' > ');
+        if (english[i]?.viewName === entry.viewName && english[i].text !== entry.text) {
+          entry.keywords = [...(entry.keywords ?? []), english[i].text];
+        }
+      });
+    }
     set({
       schema,
+      original,
       isLoaded: true,
       viewToSection,
       searchIndex,
     });
   },
 }));
+
+i18n.on('languageChanged', () => {
+  const { original, setSchema } = useSchemaStore.getState();
+  if (original) setSchema(original);
+});

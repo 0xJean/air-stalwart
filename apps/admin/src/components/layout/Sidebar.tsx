@@ -1,6 +1,7 @@
 /*
  * SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
  *
+ * Modified by Air contributors on 2026-12-31.
  * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
  */
 
@@ -15,6 +16,8 @@ import { EnterpriseUpsell } from '@/components/common/EnterpriseUpsell';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useUIStore } from '@/stores/uiStore';
+import { display } from '@/i18n/labels';
+import { SourceLink } from '@/components/common/AirTools';
 import type { Layout } from '@/types/schema';
 import { activeViewName, layoutNavNodes, navNodeKey, someLink, viewPath, type NavNode } from './navTree';
 import { SIDEBAR_ID, SidebarNavContext, useSidebarNav } from './sidebarContext';
@@ -123,11 +126,7 @@ function SectionSwitcher({ layouts, activeSection }: { layouts: Layout[]; active
   const { landingPath } = useLayoutNavigation();
 
   return (
-    <div
-      role="group"
-      aria-label={t('sections', 'Sections')}
-      className="m-2.5 mt-0 flex items-center gap-0.5 rounded-full bg-muted p-1"
-    >
+    <div role="group" aria-label={t('sections', 'Sections')} className="air-switch">
       {layouts.map((target) => {
         const isActive = target.name === activeSection;
         return (
@@ -137,7 +136,7 @@ function SectionSwitcher({ layouts, activeSection }: { layouts: Layout[]; active
                 type="button"
                 variant="ghost"
                 size="icon"
-                aria-label={target.name}
+                aria-label={display(target.name)}
                 aria-pressed={isActive}
                 onClick={() => {
                   setActiveSection(target.name);
@@ -145,14 +144,14 @@ function SectionSwitcher({ layouts, activeSection }: { layouts: Layout[]; active
                   if (path) navigate(path);
                 }}
                 className={cn(
-                  'h-8 flex-1 rounded-full',
+                  'h-9 flex-1 rounded-lg',
                   isActive && 'bg-card text-foreground shadow-tile hover:bg-card hover:text-foreground',
                 )}
               >
-                <DynamicIcon name={target.icon} className="h-4 w-4" />
+                <span className="truncate">{display(target.name)}</span>
               </Button>
             </TooltipTrigger>
-            <TooltipContent side="top">{target.name}</TooltipContent>
+            <TooltipContent side="top">{display(target.name)}</TooltipContent>
           </Tooltip>
         );
       })}
@@ -171,8 +170,25 @@ export function Sidebar() {
   const lockedHintId = useId();
 
   useEffect(() => {
-    if (window.matchMedia('(max-width: 767px)').matches) setSidebarOpen(false);
+    if (window.matchMedia('(max-width: 1023px)').matches) setSidebarOpen(false);
   }, [pathname, setSidebarOpen]);
+
+  useEffect(() => {
+    const wide = window.matchMedia('(min-width:1024px)');
+    const resize = () => setSidebarOpen(wide.matches);
+    function dismiss(event: KeyboardEvent) {
+      if (!wide.matches && sidebarOpen && event.key === 'Escape' && !event.defaultPrevented) {
+        setSidebarOpen(false);
+        document.querySelector<HTMLButtonElement>('[aria-controls="' + SIDEBAR_ID + '"]')?.focus();
+      }
+    }
+    wide.addEventListener('change', resize);
+    window.addEventListener('keydown', dismiss);
+    return () => {
+      wide.removeEventListener('change', resize);
+      window.removeEventListener('keydown', dismiss);
+    };
+  }, [sidebarOpen, setSidebarOpen]);
 
   if (!sidebarOpen) return null;
   const layout = layouts.find((l) => l.name === activeSection);
@@ -193,26 +209,29 @@ export function Sidebar() {
     <>
       <div
         aria-hidden="true"
-        className="fixed inset-0 top-16 z-20 bg-overlay md:hidden"
+        className="fixed inset-0 top-16 z-20 bg-overlay lg:hidden"
         onClick={() => setSidebarOpen(false)}
       />
       <aside
         id={SIDEBAR_ID}
         aria-label={t('sidebar.label', 'Sidebar')}
-        className="fixed bottom-3 left-3 top-16 z-30 flex w-60 flex-col tile overflow-hidden"
+        className="fixed bottom-0 left-0 top-16 z-30 flex flex-col overflow-hidden"
       >
         <span id={lockedHintId} className="sr-only">
           {t('enterprise.featureHint', 'Enterprise feature')}
         </span>
+        {layouts.length > 1 && <SectionSwitcher layouts={layouts} activeSection={activeSection} />}
         <div className="flex-1 overflow-y-auto py-2.5 [scrollbar-width:thin]">
-          <nav aria-label={layout.name} className="flex flex-col gap-0.5 px-2.5">
+          <nav aria-label={display(layout.name)} className="flex flex-col gap-0.5 px-2.5">
             <SidebarNavContext value={nav}>
               <NavNodes nodes={nodes} depth={0} />
             </SidebarNavContext>
           </nav>
         </div>
 
-        {layouts.length > 1 && <SectionSwitcher layouts={layouts} activeSection={activeSection} />}
+        <div className="px-5 [&_a]:mt-0">
+          <SourceLink />
+        </div>
 
         <EnterpriseUpsell open={upsellOpen} onClose={() => setUpsellOpen(false)} />
       </aside>

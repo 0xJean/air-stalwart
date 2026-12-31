@@ -1,6 +1,7 @@
 /*
  * SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
  *
+ * Modified by Air contributors on 2026-12-31.
  * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
  */
 
@@ -18,6 +19,7 @@ import {
   getDisplayProperty,
   resolveForm,
   resolveVariantForm,
+  resolveView,
   type ResolvedView,
 } from '@/lib/schemaResolver';
 import { coerceLabel } from '@/lib/objectOptions';
@@ -163,6 +165,9 @@ export function useDynamicForm(
   const viewToSection = useSchemaStore((s) => s.viewToSection);
   const { canGet } = usePermissionCheckers();
   const resolved = useResolvedView(viewName);
+  // The draft belongs to the original definition. Relabeling the screen must not reset it.
+  const original = useSchemaStore((s) => s.original);
+  const draftSource = original ? resolveView(original, viewName) : resolved;
   const mode: FormMode = objectId === null ? 'create' : 'edit';
   const isSingleton = resolved?.object.objectType.type === 'singleton';
   const objectName = resolved?.object.objectName;
@@ -173,16 +178,16 @@ export function useDynamicForm(
     registered?.skippable && searchParams.get(FULL_FORM_PARAM) === FULL_FORM_VALUE ? null : registered;
   const fieldOverrides = mergeOverrides(extension?.overrides, givenOverrides);
 
-  const [state, dispatch] = useReducer(formReducer, null, () => initialState(schema, resolved, mode, createValues));
+  const [state, dispatch] = useReducer(formReducer, null, () => initialState(schema, draftSource, mode, createValues));
   const isDirty = isFormDirty(state);
 
-  if (mode === 'create' && schema && resolved && state.source !== resolved) {
+  if (mode === 'create' && schema && resolved && draftSource && state.source !== draftSource) {
     const variant = initialCreateVariant(resolved);
     dispatch({
       type: 'load',
       data: createDefaults(schema, resolved, variant, createValues),
       variant: variant ?? '',
-      source: resolved,
+      source: draftSource,
     });
   }
 

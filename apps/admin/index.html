@@ -7,19 +7,20 @@
   <base href="/" />
   <meta name="oauth-client-id" content="" />
   <meta name="oauth-scopes" content="" />
-  <link rel="icon" type="image/x-icon" href="favicon.ico" />
+  <link rel="icon" type="image/svg+xml" href="logo.svg" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Portal</title>
+  <title>Air Mail</title>
   <script>
     (function () {
       var theme = null;
       try {
+        if (localStorage.getItem('air.palette') === 'lagoon') document.documentElement.dataset.palette = 'lagoon';
         var stored = JSON.parse(localStorage.getItem('stalwart-ui') || 'null');
         theme = stored && stored.state ? stored.state.theme : null;
         if (theme !== 'dark' && theme !== 'light') theme = localStorage.getItem('stalwart-brand-scheme');
       } catch (e) {}
       if (theme !== 'dark' && theme !== 'light') {
-        theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        theme = 'light';
       }
       document.documentElement.classList.toggle('dark', theme === 'dark');
     })();

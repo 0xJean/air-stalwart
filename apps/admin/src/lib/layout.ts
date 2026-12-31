@@ -1,6 +1,7 @@
 /*
  * SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
  *
+ * Modified by Air contributors on 2026-12-31.
  * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
  */
 
@@ -25,7 +26,8 @@ function checkSpecialLink(
 ): SpecialLinkInfo | null {
   const page = matchRoutePage(viewName);
   if (!page && !viewName.startsWith(CUSTOM_COMPONENT_PREFIX)) return null;
-  const rule = page?.gate;
+  if (!page) return { visible: false, enterprise: false };
+  const rule = page.gate;
   if (!rule) return { visible: true, enterprise: false };
 
   const backing = rule.backingObject ? resolveObject(schema, rule.backingObject) : null;

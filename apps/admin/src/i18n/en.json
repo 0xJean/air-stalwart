@@ -639,7 +639,7 @@
     "typeToSearch": "Type a name or email address to search."
   },
   "version": {
-    "label": "Stalwart WebUI v{{version}}"
+    "label": "Air Mail · Stalwart WebUI v{{version}}"
   },
   "oauth": {
     "backToLogin": "Back to login",
@@ -1218,5 +1218,17 @@
     "dark": "Dark",
     "previewNote": "Uses the values in this form. Empty fields show the built-in look.",
     "logoSvgText": "This SVG contains text, which emails cannot display. Emails show the brand name instead of this logo, or the logo without its text when no display name is set. Convert the text to outlines to use the full logo in emails."
+  },
+  "air": {
+    "admin": "Sign in to the administration panel",
+    "account": "Sign in to manage your account",
+    "welcome": "Welcome back",
+    "name": "Account name or email",
+    "source": "Download source",
+    "light": "Light mode",
+    "dark": "Dark mode",
+    "palette": "Color theme",
+    "air": "Air blue",
+    "lagoon": "Lagoon"
   }
 }

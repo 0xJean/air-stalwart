@@ -1,6 +1,7 @@
 /*
  * SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
  *
+ * Modified by Air contributors on 2026-12-31.
  * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
  */
 
@@ -12,6 +13,7 @@ export function LoadingFallback({ fullScreen = false }: { fullScreen?: boolean }
   const { t } = useTranslation();
   return (
     <div
+      role="status"
       className={cn(
         'flex flex-col items-center justify-center gap-3',
         fullScreen ? 'min-h-screen bg-background' : 'p-8',

@@ -7,6 +7,7 @@ import pkg from './package.json' with { type: 'json' };
 
 export default defineConfig({
   base: './',
+  server: { fs: { allow: [import.meta.dirname, path.resolve(import.meta.dirname, '../../packages')] } },
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
   },
@@ -31,6 +32,7 @@ export default defineConfig({
     },
   ],
   build: {
+    license: { fileName: 'THIRD-PARTY.md' },
     assetsInlineLimit: (file) => (file.endsWith('.woff2') ? false : undefined),
     rolldownOptions: {
       output: {

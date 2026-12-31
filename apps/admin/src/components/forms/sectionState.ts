@@ -1,6 +1,7 @@
 /*
  * SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
  *
+ * Modified by Air contributors on 2026-12-31.
  * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
  */
 
@@ -9,7 +10,7 @@ import { hasErrorsWithin, type FieldErrors, type RenderableSection } from '@/com
 export const COLLAPSE_MIN_SECTIONS = 7;
 
 export function sectionStoreKey(viewName: string, section: RenderableSection): string {
-  return `${viewName}\u0000${section.title ?? section.key}`;
+  return `${viewName}\u0000${section.key}`;
 }
 
 export function collapsibleSections(sections: readonly RenderableSection[]): boolean {

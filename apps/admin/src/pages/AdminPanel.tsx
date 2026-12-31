@@ -1,6 +1,7 @@
 /*
  * SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
  *
+ * Modified by Air contributors on 2026-12-31.
  * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
  */
 
@@ -13,6 +14,7 @@ import { useAccountStore } from '@/stores/accountStore';
 import { useUIStore } from '@/stores/uiStore';
 import { useSessionInit } from '@/data/session';
 import { errorMessage } from '@/lib/jmapErrors';
+import { display } from '@/i18n/labels';
 import { TopBar } from '@/components/layout/TopBar';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { MainContent } from '@/components/layout/MainContent';
@@ -87,7 +89,7 @@ export default function AdminPanel() {
   const searchIndex = useSchemaStore((s) => s.searchIndex);
   const pageTitle = useMemo(() => {
     if (!section) return t('dashboard.title', 'Dashboard');
-    if (!viewName) return section;
+    if (!viewName) return display(section);
     let label: string | undefined;
     if (label === undefined) {
       for (const entry of searchIndex) {
@@ -101,8 +103,8 @@ export default function AdminPanel() {
     }
     const name = label ?? friendlyName(viewName);
     const title = id === 'new' ? t('form.createTitle', 'Create {{name}}', { name }) : name;
-    return `${title} · ${section}`;
-  }, [section, viewName, id, searchIndex, schema, t]);
+    return `${title} · ${display(section)}`;
+  }, [section, viewName, id, searchIndex, t]);
 
   useDocumentTitle(pageTitle);
 
@@ -216,12 +218,13 @@ export default function AdminPanel() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="air-shell flex min-h-screen flex-col">
       <TopBar />
       <div className="flex flex-1">
         <Sidebar />
         <main
-          className={`min-w-0 flex-1 px-3 pb-28 pt-2 transition-[margin] sm:px-5 ${sidebarOpen ? 'md:ml-[252px]' : ''}`}
+          data-sidebar={sidebarOpen ? 'open' : 'closed'}
+          className="air-main min-w-0 flex-1 px-4 pb-28 pt-5 sm:px-6 md:pt-6"
         >
           <ErrorBoundary key={activeAccountId ?? 'none'}>
             <MainContent viewName={viewName} id={id} section={section} />

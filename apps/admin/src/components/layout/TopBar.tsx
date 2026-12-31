@@ -1,12 +1,13 @@
 /*
  * SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
  *
+ * Modified by Air contributors on 2026-12-31.
  * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
  */
 
 import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { LogOut, Menu, Moon, Search, Sparkles, Sun, User } from 'lucide-react';
+import { LogOut, Menu, Search, Sparkles, User } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { CommandPalette } from '@/components/common/CommandPalette';
 import {
@@ -20,6 +21,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { AirTools } from '@/components/common/AirTools';
+import { display } from '@/i18n/labels';
 import Logo from '@/components/common/Logo';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { EnterpriseUpsell } from '@/components/common/EnterpriseUpsell';
@@ -37,8 +40,6 @@ const IS_MAC = /Mac|iPhone|iPad|iPod/.test(navigator.userAgent);
 export function TopBar() {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const theme = useUIStore((s) => s.theme);
-  const toggleTheme = useUIStore((s) => s.toggleTheme);
   const toggleSidebar = useUIStore((s) => s.toggleSidebar);
   const setActiveSection = useUIStore((s) => s.setActiveSection);
   const accounts = useAuthStore((s) => s.accounts);
@@ -63,12 +64,12 @@ export function TopBar() {
   }, []);
 
   return (
-    <header className="sticky top-0 z-40 flex h-16 items-center gap-4 bg-background/80 px-4 backdrop-blur-xl backdrop-saturate-150 sm:px-5">
+    <header className="air-header sticky top-0 z-40 flex h-16 items-center gap-4 bg-background/80 px-4 backdrop-blur-xl backdrop-saturate-150 sm:px-5">
       <Button
         variant="ghost"
         size="icon"
         onClick={toggleSidebar}
-        className="md:hidden"
+        className="lg:hidden"
         aria-label={t('sidebar.toggle', 'Toggle navigation')}
         aria-expanded={sidebarOpen}
         aria-controls={SIDEBAR_ID}
@@ -78,7 +79,7 @@ export function TopBar() {
 
       <Tooltip>
         <TooltipTrigger asChild>
-          <Link to="/" className="flex shrink-0 items-center md:w-[228px]">
+          <Link to="/" className="flex shrink-0 items-center lg:w-[208px]">
             <Logo />
           </Link>
         </TooltipTrigger>
@@ -91,10 +92,12 @@ export function TopBar() {
         <button
           type="button"
           onClick={() => setPaletteOpen(true)}
-          className="flex h-10 w-full max-w-md items-center gap-2.5 rounded-full bg-card pl-4 pr-2 text-sm text-dim shadow-tile transition-shadow duration-200 hover:shadow-lift"
+          className="flex h-10 w-full max-w-md items-center gap-2.5 rounded-lg bg-muted pl-4 pr-2 text-sm text-dim transition-colors hover:bg-muted-strong"
         >
           <Search aria-hidden="true" className="h-4 w-4" />
-          <span className="flex-1 text-left">{t('globalSearch.placeholder', 'Search pages, fields, settings...')}</span>
+          <span className="min-w-0 flex-1 truncate text-left">
+            {t('globalSearch.placeholder', 'Search pages, fields, settings...')}
+          </span>
           <kbd
             aria-hidden="true"
             className="pointer-events-none flex h-6 select-none items-center rounded-full bg-muted px-2.5 font-mono text-[11px] font-medium text-muted-foreground"
@@ -119,13 +122,7 @@ export function TopBar() {
 
         <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
 
-        <Button variant="ghost" size="icon" onClick={toggleTheme} aria-label={t('toggleTheme', 'Toggle theme')}>
-          {theme === 'light' ? (
-            <Moon aria-hidden="true" className="h-4 w-4" />
-          ) : (
-            <Sun aria-hidden="true" className="h-4 w-4" />
-          )}
-        </Button>
+        <AirTools />
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -148,7 +145,7 @@ export function TopBar() {
                       }}
                     >
                       <DynamicIcon name={layout.icon} className="mr-2 h-4 w-4" />
-                      {layout.name}
+                      {display(layout.name)}
                     </DropdownMenuItem>
                   ))}
                 </DropdownMenuGroup>

@@ -1,6 +1,7 @@
 /*
  * SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
  *
+ * Modified by Air contributors on 2026-12-31.
  * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
  */
 
@@ -9,6 +10,8 @@ import { useLocation, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowRight, Loader2 } from 'lucide-react';
 
+import { AirTools, SourceLink } from '@/components/common/AirTools';
+import { getBasePath } from '@/lib/basePath';
 import Logo from '@/components/common/Logo';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { Button } from '@/components/ui/button';
@@ -47,59 +50,52 @@ export default function LoginPage() {
     }
   }
 
+  const personal = getBasePath().split('/').at(-1) === 'account';
   return (
-    <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-background px-4 py-10">
-      <div
-        className="pointer-events-none absolute inset-x-0 top-0 h-[28rem] bg-[radial-gradient(48rem_22rem_at_50%_-4rem,var(--highlight),transparent_72%)]"
-        aria-hidden="true"
-      />
-      <div className="tile relative w-full max-w-[400px] px-7 pb-8 pt-9 sm:px-9">
-        <div className="flex justify-center text-foreground">
-          <Logo />
-        </div>
-
-        <form onSubmit={handleSubmit} className="mt-8 space-y-5">
-          <div className="space-y-1.5 text-center">
-            <h1 className="page-title">{t('login.title', 'Sign in')}</h1>
-            <p className="text-sm text-muted-foreground">{t('login.prompt', 'Enter your account name to continue')}</p>
-          </div>
-
+    <div className="air-signin">
+      <AirTools />
+      <aside className="air-cover" aria-hidden="true">
+        <span>{personal ? 'MY ACCOUNT' : 'ADMINISTRATION'}</span>
+        <strong>Air Mail</strong>
+      </aside>
+      <main className="air-login-panel">
+        <Logo />
+        <form onSubmit={handleSubmit} aria-busy={loading}>
+          <h1>{t('air.welcome')}</h1>
+          <p>{t(personal ? 'air.account' : 'air.admin')}</p>
+          <label htmlFor="username">{t('air.name')}</label>
           <Input
             id="username"
             type="text"
+            inputMode="email"
             autoComplete="username"
             autoFocus={!hint}
-            placeholder={t('login.usernamePlaceholder', 'user@example.com')}
+            autoCapitalize="none"
+            spellCheck={false}
+            required
+            placeholder={t('login.usernamePlaceholder')}
             value={username}
             onChange={(e) => setUsername(e.target.value)}
             disabled={loading}
-            aria-label={t('login.prompt', 'Enter your account name to continue')}
-            className="h-11 rounded-full px-5"
           />
-
-          {error && (
-            <p className="rounded-xl bg-destructive-soft px-4 py-3 text-sm text-destructive" role="alert">
-              {error}
-            </p>
-          )}
-          {!error && sessionExpired && (
-            <p className="rounded-xl bg-info-soft px-4 py-3 text-center text-sm text-info" role="status">
-              {t('errors.sessionExpired', 'Your session has expired. Please sign in again.')}
-            </p>
-          )}
-
-          <Button type="submit" size="lg" className="w-full" autoFocus={!!hint} disabled={loading || !username.trim()}>
+          {error && <p role="alert">{error}</p>}
+          {!error && sessionExpired && <p role="status">{t('errors.sessionExpired')}</p>}
+          <Button type="submit" size="lg" autoFocus={!!hint} disabled={loading || !username.trim()}>
             {loading ? (
-              <Loader2 className="animate-spin" />
+              <>
+                <Loader2 className="animate-spin" />
+                {t('common.loading')}
+              </>
             ) : (
               <>
-                {t('login.continue', 'Continue')}
-                <ArrowRight />
+                {t('login.continue')}
+                <ArrowRight aria-hidden />
               </>
             )}
           </Button>
         </form>
-      </div>
+        <SourceLink />
+      </main>
     </div>
   );
 }

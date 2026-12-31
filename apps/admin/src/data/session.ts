@@ -1,6 +1,7 @@
 /*
  * SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
  *
+ * Modified by Air contributors on 2026-12-31.
  * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
  */
 
@@ -16,7 +17,6 @@ import {
 import { useAuthStore, type AccountInfo } from '@/stores/authStore';
 import { useSchemaStore } from '@/stores/schemaStore';
 import { useAccountStore } from '@/stores/accountStore';
-import { setLocale } from '@/i18n';
 
 export interface SessionInfo {
   accounts: Record<string, AccountInfo>;
@@ -66,7 +66,6 @@ export async function initializeSession(signal?: AbortSignal): Promise<true> {
     .setSession(info.accounts, info.primaryAccountId, info.apiUrl, info.maxObjectsInGet, info.maxObjectsInSet);
   useSchemaStore.getState().setSchema(schema);
   useAccountStore.getState().setAccountInfo(account.permissions, account.edition, account.locale);
-  setLocale(account.locale);
   return true;
 }
 
