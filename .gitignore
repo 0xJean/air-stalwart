@@ -1,0 +1,9 @@
+node_modules/
+dist/
+output/
+.playwright-cli/
+*.tsbuildinfo
+.env*
+*.local
+.DS_Store
+__pycache__/
