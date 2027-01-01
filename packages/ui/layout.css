@@ -122,19 +122,6 @@
   color: var(--info);
   background: var(--info-soft);
 }
-.air-source {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--muted-foreground);
-  font-size: 12px;
-  padding-block: 12px;
-  margin-top: 16px;
-}
-.air-source:hover {
-  color: var(--brand-text);
-  text-decoration: underline;
-}
 .air-header {
   background: var(--card);
   border-bottom: 1px solid var(--border);

@@ -14,7 +14,7 @@ docs/install.md docs/development.md .github/workflows/ci.yml
 apps/admin/public/logo.svg apps/admin/src/components/common/AirTools.tsx
 apps/admin/src/i18n/labels.ts
 packages/tokens/design.json packages/icons/wave.svg packages/themes/variables.css
-packages/themes/admin.css packages/ui/layout.css packages/i18n/zh.json packages/i18n/schema.zh.json
+packages/themes/admin.css packages/ui/layout.css packages/ui/auth.css packages/i18n/zh.json packages/i18n/schema.zh.json
 scripts/check.py scripts/package.py scripts/tokens.mjs scripts/upstream.py
 tests/lab.py tests/loopback.py tests/browser.mjs tests/ui.test.mjs
 """.split()

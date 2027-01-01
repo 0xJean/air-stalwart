@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CodeXml, Languages, Moon, Palette, Sun } from 'lucide-react';
+import { Languages, Moon, Palette, Sun } from 'lucide-react';
 import { useUIStore } from '@/stores/uiStore';
 import { chooseLanguage } from '@/i18n';
 import { Button } from '@/components/ui/button';
@@ -13,16 +13,6 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-
-export function SourceLink() {
-  const { t } = useTranslation();
-  return (
-    <a className="air-source" href="./air-source.zip" download>
-      <CodeXml size={15} aria-hidden />
-      {t('air.source')}
-    </a>
-  );
-}
 
 export function AirTools() {
   const { t, i18n } = useTranslation();

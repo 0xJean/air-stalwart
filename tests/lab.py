@@ -213,14 +213,14 @@ def add_reader(server):
     return key, password
 
 
-def verify(server, source, package):
+def verify(server, air, package):
     from concurrent.futures import ThreadPoolExecutor
 
     with zipfile.ZipFile(package) as archive, ThreadPoolExecutor(max_workers=4) as pool:
         for base in ("/admin/", "/account/"):
             html = server.request(base)
             require(f'<base href="{base}"'.encode() in html, "Incorrect mount " + base)
-            require((b"Air Mail" in html) == (source is not None), "Unexpected branding " + base)
+            require((b"Air Mail" in html) == air, "Unexpected branding " + base)
             pattern = r'(?:src|href)="(?:\./)?(assets/[^"]+)"'
             assets = re.findall(pattern, html.decode())
             require(
@@ -232,8 +232,10 @@ def verify(server, source, package):
             )
             for asset, data in zip(assets, pool.map(server.request, [base + a for a in assets])):
                 require(data == archive.read(asset), "Asset mismatch: " + asset)
-            if source is not None:
-                require(source == server.request(base + "air-source.zip"), "Source mismatch " + base)
+            if air:
+                require(not any(n.endswith((".zip", ".map")) for n in archive.namelist()), "Embedded source")
+                for asset in [server.theme, "air-mark-v1.svg"]:
+                    require(server.request(base + asset) == archive.read(asset), "Login asset mismatch")
             print("Verified mount and assets", base, flush=True)
 
 
@@ -290,7 +292,6 @@ def main():
     args = parser.parse_args()
     build = ROOT / "output/release"
     package = build / "webui.zip"
-    source = (build / "air-source.zip").read_bytes()
     if args.rollback:
         with zipfile.ZipFile(args.rollback) as z:
             require(
@@ -300,8 +301,10 @@ def main():
     with isolated() as server:
         verify_catalog(server)
         key, password = add_reader(server)
+        with zipfile.ZipFile(package) as archive:
+            (server.theme,) = [n for n in archive.namelist() if re.fullmatch("assets/air-auth-[0-9a-f]{12}[.]css", n)]
         server.install(package)
-        verify(server, source, package)
+        verify(server, True, package)
         fixture = dict(
             origin=server.origin, key=server.spki, admin=server.auth.partition(":")[2], reader=password
         )
@@ -321,10 +324,10 @@ def main():
         )
         if args.rollback:
             server.install(args.rollback)
-            verify(server, None, args.rollback)
+            verify(server, False, args.rollback)
             print("Rolled back WebUI", flush=True)
             server.install(package)
-            verify(server, source, package)
+            verify(server, True, package)
         accounts = server.api("Account/get", ids=[key], properties=["id", "name", "description"])["list"]
         require(accounts == before, "Fixture account missing")
         print("Fixture account preserved")

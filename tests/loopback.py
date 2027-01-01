@@ -2,6 +2,7 @@
 
 import base64
 import contextlib
+import gzip
 import hashlib
 import http.server
 import ssl
@@ -57,6 +58,15 @@ def connect(lab):
                 return self.send_error(503)
             head, _, data = proc.stdout.partition(b"\r\n\r\n")
             lines = head.decode("latin1").split("\r\n")
+            # Mirror the gateway's single markup insertion without touching the sign-in scripts.
+            theme = getattr(lab, "theme", None)
+            if theme and self.path.split("?", 1)[0] == "/login" and lines[0].split()[1] == "200":
+                if any(line.lower() == "content-encoding: gzip" for line in lines):
+                    data = gzip.decompress(data)
+                    skip.add("content-encoding")
+                tag = b'<link rel="icon" type="image/svg+xml" href="/admin/air-mark-v1.svg">'
+                tag += f'<link rel="stylesheet" href="/admin/{theme}">'.encode()
+                data = data.replace(b"</head>", tag + b"</head>", 1)
             self.send_response(int(lines[0].split()[1]))
             for line in lines[1:]:
                 key, _, value = line.partition(":")

@@ -1,7 +1,7 @@
 /*
  * SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
  *
- * Modified by Air contributors on 2026-12-31.
+ * Modified by Air contributors on 2027-01-01.
  * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
  */
 
@@ -10,7 +10,7 @@ import { useLocation, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowRight, Loader2 } from 'lucide-react';
 
-import { AirTools, SourceLink } from '@/components/common/AirTools';
+import { AirTools } from '@/components/common/AirTools';
 import { getBasePath } from '@/lib/basePath';
 import Logo from '@/components/common/Logo';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
@@ -94,7 +94,6 @@ export default function LoginPage() {
             )}
           </Button>
         </form>
-        <SourceLink />
       </main>
     </div>
   );

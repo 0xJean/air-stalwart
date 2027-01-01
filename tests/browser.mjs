@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import assert from 'node:assert/strict';
-import { mkdir, readFile } from 'node:fs/promises';
-import { createHash } from 'node:crypto';
+import { mkdir } from 'node:fs/promises';
 import { chromium, webkit } from 'playwright';
 let fixture = '';
 for await (const part of process.stdin) fixture += part;
@@ -34,24 +33,10 @@ async function signIn(page, route, account, password) {
   await user.waitFor();
   await page.locator('.air-wordmark').waitFor();
   assert.equal(await page.locator('.air-signin').evaluate((el) => getComputedStyle(el).display), 'grid');
-  assert.equal(await page.locator('a.air-source').evaluate((el) => el.href), origin + route + 'air-source.zip');
+  const downloads = page.locator('a.air-source, a[href$="air-source.zip"]');
+  assert.equal(await downloads.count(), 0);
   if (route === '/admin/') {
     await capture(page, 'login');
-    const event = page.waitForEvent('download');
-    await page.locator('.air-source').click();
-    assert.deepEqual(await readFile(await (await event).path()), await readFile('output/release/air-source.zip'));
-    const fetched = await page.locator('.air-source').evaluate(async (link) => {
-      const response = await fetch(link.href);
-      if (!response.ok) throw Error('Missing source');
-      const digest = await crypto.subtle.digest('SHA-256', await response.arrayBuffer());
-      return Array.from(new Uint8Array(digest), (n) => n.toString(16).padStart(2, '0')).join('');
-    });
-    assert.equal(
-      fetched,
-      createHash('sha256')
-        .update(await readFile('output/release/air-source.zip'))
-        .digest('hex'),
-    );
     for (const width of [320, 390, 844, 1280]) await fits(page, { width, height: width === 844 ? 390 : 800 });
     await button(page, '主题配色').click();
     await page.getByRole('menuitemradio', { name: '湖水绿' }).click();
@@ -75,9 +60,36 @@ async function signIn(page, route, account, password) {
   const target = new URL(page.url());
   assert.equal(target.origin, origin);
   assert.match(target.pathname, /^\/login/);
+  const credential = page.locator('body[data-page="login"]');
+  await page.locator('.brand-footer .powered-by').waitFor();
+  await page.locator('link[href*="/assets/air-auth-"]').waitFor({ state: 'attached' });
+  await page.mouse.move(1, 1);
+  const submit = page.locator('#submit-btn');
+  const primary = async () => submit.evaluate((el) => getComputedStyle(el).backgroundColor);
+  assert.equal(await primary(), 'rgb(18, 109, 222)');
+  assert.equal(await field.evaluate((el) => getComputedStyle(el).fontSize), '16px');
+  assert.match(await page.locator('#title').innerText(), /Air Mail/);
+  assert.equal(await page.locator('#app-tile').isVisible(), false);
+  assert.ok(await credential.isVisible());
+  const original = page.viewportSize();
+  const label = route === '/admin/' ? 'admin' : 'account';
+  for (const width of [320, 390, 844, 1280]) {
+    await fits(page, { width, height: width === 844 ? 390 : 800 });
+    if (width === 390 || width === 1280) await capture(page, 'auth-' + label + '-' + width);
+  }
+  await fits(page, original);
+  const toggle = page.locator('#theme-toggle');
+  await toggle.click();
+  await page.locator('html.dark').waitFor();
+  assert.equal(await primary(), 'rgb(130, 183, 255)');
+  assert.equal(await field.evaluate((el) => getComputedStyle(el).backgroundColor), 'rgb(15, 28, 48)');
+  assert.equal(await credential.evaluate((el) => getComputedStyle(el).getPropertyValue('--highlight').trim()), '#203e68');
+  await capture(page, 'auth-' + label + '-dark');
+  await toggle.click();
   await field.fill(password);
   await field.press('Enter');
   await page.locator('.air-header').waitFor();
+  assert.equal(await downloads.count(), 0);
   assert.ok(new URL(page.url()).pathname.startsWith(route));
   console.log('OAuth returned', new URL(page.url()).pathname);
 }

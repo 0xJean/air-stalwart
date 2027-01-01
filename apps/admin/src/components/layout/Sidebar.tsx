@@ -1,7 +1,7 @@
 /*
  * SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
  *
- * Modified by Air contributors on 2026-12-31.
+ * Modified by Air contributors on 2027-01-01.
  * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
  */
 
@@ -17,7 +17,6 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useUIStore } from '@/stores/uiStore';
 import { display } from '@/i18n/labels';
-import { SourceLink } from '@/components/common/AirTools';
 import type { Layout } from '@/types/schema';
 import { activeViewName, layoutNavNodes, navNodeKey, someLink, viewPath, type NavNode } from './navTree';
 import { SIDEBAR_ID, SidebarNavContext, useSidebarNav } from './sidebarContext';
@@ -227,10 +226,6 @@ export function Sidebar() {
               <NavNodes nodes={nodes} depth={0} />
             </SidebarNavContext>
           </nav>
-        </div>
-
-        <div className="px-5 [&_a]:mt-0">
-          <SourceLink />
         </div>
 
         <EnterpriseUpsell open={upsellOpen} onClose={() => setUpsellOpen(false)} />

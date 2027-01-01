@@ -2,7 +2,7 @@
 
 - apps/admin 保持上游的 React、TypeScript、JMAP 和动态表单结构。packages/tokens/design.json 维护设计变量。修改后运行 npm run tokens。主题映射和组件布局分别在 packages/themes 与 packages/ui。运行 npm run dev 只启动本机前端，真实认证需要下方隔离实例。
 - 英文键位在 apps/admin/src/i18n/en.json。静态译文在 packages/i18n/zh.json。schema.zh.json 仅翻译展示标签和说明，避免修改路由、枚举值和提交内容。未知标签显示原文。
-- npm run check 验证展示数据、主题输出、许可、文件边界、类型和 lint。npm run build 在空的 Vite 输出上生成应用和可独立重建的源码包。打包采用显式清单。不要把私有品牌、实际信箱、测试记录、部署配置或凭据放进发布源码。
+- npm run check 验证展示数据、主题输出、许可、文件边界、类型和 lint。npm run build 在空的 Vite 输出上生成应用和可独立重建的源码包。打包采用显式清单。登录页样式在 packages/ui/auth.css，复用相同的设计变量与波纹图形。源码归档独立保留，不嵌入 webui.zip。不要把私有品牌、实际信箱、测试记录、部署配置或凭据放进发布源码。
 - 复核上游时在本地 Git 仓库获取 upstream.json 指定的提交，运行 python3 -B scripts/upstream.py output/review。目标必须是新目录。升级时使用 --revision 指定新提交，检查投影、许可、锁文件和服务端兼容性后再移植修改。不要合并包含企业模块的完整上游目录。
 
 ## 本机集成测试

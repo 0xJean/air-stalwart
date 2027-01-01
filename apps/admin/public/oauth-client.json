@@ -1,6 +1,6 @@
 {
-  "client_name": "Air Mail for Stalwart",
-  "logo_uri": "logo.svg",
+  "client_name": "Air Mail",
+  "logo_uri": "air-mark-v1.svg",
   "redirect_uris": ["oauth/callback"],
   "post_logout_redirect_uris": ["login"],
   "token_endpoint_auth_method": "none",
