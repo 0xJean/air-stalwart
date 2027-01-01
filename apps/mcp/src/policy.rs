@@ -43,7 +43,10 @@ impl Action {
 #[serde(deny_unknown_fields)]
 pub struct Policy {
     pub origin: String,
-    pub api_key_file: PathBuf,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub api_key_file: Option<PathBuf>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub api_key_keychain: Option<String>,
     pub allowed_domains: BTreeSet<String>,
     #[serde(default)]
     pub allowed_actions: BTreeSet<Action>,
@@ -143,11 +146,18 @@ impl Policy {
         if !(1..=500).contains(&self.max_batch) || self.max_quota_mib == 0 {
             return Err("invalid_limits");
         }
-        if !self.api_key_file.is_absolute()
-            || self
-                .ca_certificate
-                .as_ref()
-                .is_some_and(|p| !p.is_absolute())
+        match (&self.api_key_file, &self.api_key_keychain) {
+            (Some(p), None) if p.is_absolute() => (),
+            #[cfg(target_os = "macos")]
+            (None, Some(label)) if crate::macos::valid_label(label) => (),
+            #[cfg(not(target_os = "macos"))]
+            (None, Some(_)) => return Err("keychain_requires_macos"),
+            _ => return Err("choose_one_valid_api_key_source"),
+        }
+        if self
+            .ca_certificate
+            .as_ref()
+            .is_some_and(|p| !p.is_absolute())
         {
             return Err("require_absolute_paths");
         }

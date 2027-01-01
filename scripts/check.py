@@ -15,6 +15,7 @@ apps/admin/public/logo.svg apps/admin/src/components/common/AirTools.tsx
 apps/admin/src/i18n/labels.ts
 apps/mcp/.gitignore apps/mcp/Cargo.toml apps/mcp/Cargo.lock apps/mcp/README.md
 apps/mcp/policy.example.json apps/mcp/client.example.json
+apps/mcp/src/credentials.rs apps/mcp/src/macos.rs
 apps/mcp/src/main.rs apps/mcp/src/apply.rs apps/mcp/src/input.rs apps/mcp/src/jmap.rs
 apps/mcp/src/journal.rs apps/mcp/src/plan.rs apps/mcp/src/policy.rs apps/mcp/src/bin/air-mail-delivery.rs
 packages/tokens/design.json packages/icons/wave.svg packages/themes/variables.css

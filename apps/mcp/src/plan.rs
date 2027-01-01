@@ -34,8 +34,8 @@ fn ordinary(a: &Value, actor: &str) -> bool {
         && a["id"] != actor
         && a["roles"] == json!({"@type":"User"})
         && a["memberGroupIds"] == json!({})
-        && a.get("memberTenantId") == Some(&Value::Null)
-        && a.get("externalId") == Some(&Value::Null)
+        && a["memberTenantId"].is_null()
+        && a["externalId"].is_null()
         && plain
 }
 
@@ -162,6 +162,37 @@ pub struct Plan {
 }
 
 impl Plan {
+    #[cfg(target_os = "macos")]
+    pub fn approval_reason(&self, id: &str) -> String {
+        let action = match self.action {
+            Action::CreateMailboxes => "创建邮箱",
+            Action::UpdateQuota => "修改配额",
+            Action::ResetPassword => "重置密码",
+            Action::DisableMailboxes => "停用邮箱并停止收发",
+        };
+        let names: Vec<_> = self
+            .items
+            .iter()
+            .filter(|e| e.decision == "ready")
+            .map(|e| e.name.as_str())
+            .collect();
+        let sample = if names.len() > 3 {
+            format!("{}、{} 等", names[0], names[1])
+        } else {
+            names.join("、")
+        };
+        let quota = self
+            .quota_bytes
+            .map(|q| format!("，每个 {} MiB", q / 1024 / 1024))
+            .unwrap_or_default();
+        format!(
+            "Air Mail · {action} · {} · {} 个（{sample}）{quota}。请核对预览编号 {}。",
+            self.domain,
+            names.len(),
+            &id[..8]
+        )
+    }
+
     pub fn preview(&self, confirmation: Option<&str>) -> Value {
         let entries: Vec<_> = self
             .items
@@ -188,6 +219,7 @@ impl Plan {
         json!({"preview":true,"action":self.action,"quota_bytes":self.quota_bytes,
             "ready":self.items.iter().filter(|i|i.decision=="ready").count(),
             "items":entries,"consequence":consequence,"confirm":confirmation,
+            "preview_id":confirmation.map(|id| &id[..8]),
             "confirmation_ttl_seconds":crate::journal::TTL})
     }
 
@@ -276,5 +308,10 @@ mod tests {
             assert!(!ordinary(&user, "d"), "{k}");
             user[k] = before;
         }
+        user.as_object_mut().unwrap().remove("externalId");
+        user.as_object_mut().unwrap().remove("memberTenantId");
+        assert!(ordinary(&user, "d"));
+        user["externalId"] = json!(false);
+        assert!(!ordinary(&user, "d"));
     }
 }

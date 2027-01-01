@@ -1,17 +1,20 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //! Only the JMAP methods used by the mailbox tools. Request targets never come from tool input.
-use crate::{
-    Result,
-    policy::{Policy, private_bytes},
-};
+use crate::{Result, credentials, policy::Policy};
 use reqwest::{Client, StatusCode, header};
 use serde_json::{Value, json};
-use std::{collections::BTreeSet, fs, time::Duration};
+use std::{collections::BTreeSet, time::Duration};
 use zeroize::Zeroizing;
 
 const CORE: &str = "urn:ietf:params:jmap:core";
 const MANAGEMENT: &str = "urn:stalwart:jmap";
 const RESPONSE_LIMIT: usize = 8 * 1024 * 1024;
+
+// Stalwart 1.4 may omit unset optional properties in JMAP projections.
+// Require a positive enabled flag and reject any non-null directory or tenant.
+fn enabled_internal_domain(row: &Value) -> bool {
+    row["enable"] == true && row["directoryId"].is_null() && row["memberTenantId"].is_null()
+}
 
 pub struct Jmap {
     client: Client,
@@ -48,14 +51,9 @@ async fn read(mut response: reqwest::Response) -> Result<Value> {
 
 impl Jmap {
     pub async fn connect(p: &Policy) -> Result<Self> {
-        let key = Zeroizing::new(private_bytes(&p.api_key_file)?);
-        let key = std::str::from_utf8(&key)
-            .map_err(|_| "invalid_api_key_file")?
-            .trim();
-        if !key.starts_with("API_") || key.len() < 16 || key.bytes().any(|b| !b.is_ascii_graphic())
-        {
-            return Err("require_stalwart_api_key");
-        }
+        let ca = credentials::certificate(p)?;
+        let key = credentials::load(p, ca.as_deref())?;
+        let key = credentials::validate(&key)?;
         let bearer = Zeroizing::new(format!("Bearer {key}"));
         let mut auth =
             header::HeaderValue::from_str(&bearer).map_err(|_| "invalid_api_key_file")?;
@@ -70,8 +68,7 @@ impl Jmap {
             .retry(reqwest::retry::never())
             .connect_timeout(Duration::from_secs(10))
             .timeout(Duration::from_secs(120));
-        if let Some(path) = &p.ca_certificate {
-            let ca = fs::read(path).map_err(|_| "ca_unavailable")?;
+        if let Some(ca) = ca {
             let cert = reqwest::Certificate::from_pem(&ca).map_err(|_| "invalid_ca")?;
             builder = builder.add_root_certificate(cert);
         }
@@ -216,11 +213,7 @@ impl Jmap {
             .await?;
         let mut matches = domains.iter().filter(|d| d["name"] == name);
         let d = matches.next().ok_or("domain_not_found")?;
-        if matches.next().is_some()
-            || d["enable"] != true
-            || d.get("directoryId") != Some(&Value::Null)
-            || d.get("memberTenantId") != Some(&Value::Null)
-        {
+        if matches.next().is_some() || !enabled_internal_domain(d) {
             return Err("require_enabled_internal_domain");
         }
         Ok(string(d, "id")?.to_owned())
@@ -279,5 +272,26 @@ impl Jmap {
 
     pub async fn set(&self, args: Value) -> Result<Value> {
         self.call("x:Account/set", args).await
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn only_unset_directory_and_tenant_are_internal() {
+        assert!(enabled_internal_domain(&json!({"enable":true})));
+        assert!(enabled_internal_domain(
+            &json!({"enable":true, "directoryId": null, "memberTenantId": null})
+        ));
+        for d in [
+            json!({}),
+            json!({"enable":false}),
+            json!({"enable":true, "directoryId":"x"}),
+            json!({"enable":true, "memberTenantId":"x"}),
+            json!({"enable":true, "directoryId":false}),
+        ] {
+            assert!(!enabled_internal_domain(&d));
+        }
     }
 }

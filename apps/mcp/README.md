@@ -1,4 +1,4 @@
-# Air Mail MCP 0.1.0
+# Air Mail MCP 0.2.0
 
 Air Mail MCP 是独立运行的 stdio 服务。它通过 HTTPS 调用 Stalwart 的管理 JMAP，已在 **Stalwart 1.4.0 内置目录**上测试。它不监听网络端口，也不需要安装 Air 管理界面。只运行管理界面不会启用 MCP。
 
@@ -19,7 +19,7 @@ target/release/air-mail-mcp --version
 ## 2. 先接只读
 
 1. 在 Stalwart 上准备专用服务账号。使用普通 User 基础角色，通过 Merge 增补下表所需权限。以该账号签发继承其权限的 API Key。不要继承管理员账号的权限。
-2. 把 Key 原文单独写入 `/etc/air-mail/api-key`，保留 `API_` 前缀。避免通过聊天、命令行参数、客户端配置或仓库传递它。把 [policy.example.json](policy.example.json) 复制为 `/etc/air-mail/policy.json`，修改站点和域名。两份文件都应属于运行服务的用户，使用普通文件，权限设为 `0600`，放在受保护的目录里。
+2. 把 [policy.example.json](policy.example.json) 复制为 `/etc/air-mail/policy.json`，修改站点和域名。在 macOS 上可以按下节使用钥匙串。选择文件方式时，把 Key 原文单独写入 `/etc/air-mail/api-key`，保留 `API_` 前缀。使用运行服务的用户拥有的普通文件，权限设为 `0600`，放在受保护的目录里。避免通过聊天、命令行参数、客户端配置或仓库传递密钥。
 3. 执行下方检查。它读取会话和配置域的目录，成功时返回 `connected: true` 和 `writes_tested: false`。写权限需要另行验证。若代理返回其他站点或路径的 API URL，请先核对 Stalwart 的公开地址设置。
 4. 参考 [client.example.json](client.example.json) 在客户端添加本地 stdio 服务。支持交互式工具审批的客户端应开启写操作确认。变更策略后重启 MCP 进程，API Key 在每次操作时重新读取。
 
@@ -35,7 +35,27 @@ target/release/air-mail-mcp --version
 
 Stalwart 会检查创建者能否授予新账号所需权限。隔离测试中，只给管理方法权限并替换全部基础权限会导致开户失败。保留 User 基础角色、合并上述权限，再让 Key 继承该专用账号，已通过整套测试。参阅 [Stalwart 权限规则](https://stalw.art/docs/auth/authorization/permissions/)、[API Key](https://stalw.art/docs/auth/authentication/api-key/) 和 [账号管理](https://stalw.art/docs/auth/accounts/manage/)。
 
-**隔离执行身份。** 域名、前缀和可用工具由本服务限制，原生管理 Key 的权限可能更宽。同一系统用户下，拥有任意 Shell 或文件操作能力的 Agent 也能访问该用户的文件。若要把限制作为安全边界，请让受控启动器以独立用户运行 MCP，限制 Agent 访问配置、Key、状态目录及启动器。接收方私钥应始终在 Agent 与服务都无法读取的设备上。
+**隔离执行身份。** 域名、前缀和可用工具由本服务限制，原生管理 Key 的权限可能更宽。同一系统用户下，拥有任意 Shell 或文件操作能力的 Agent 也能访问该用户的文件。若要把限制作为安全边界，请让受控启动器以独立用户运行 MCP，限制 Agent 访问配置、Key、状态目录及启动器。优先在接收方独立设备保管私钥。使用同一台 Mac 时，可以用下面的独立交付程序与系统授权。
+
+### macOS 钥匙串与本机审批
+
+仅在 Mac 上使用。保留两个程序各自的签名和固定安装路径。先按第 3 节准备好最终策略和公钥。移除 `api_key_file`，改为 `"api_key_keychain": "mail-lab-01"`，两种密钥来源只能选一种。标签可使用 1 到 64 位英文字母、数字、点、短横线或下划线。
+
+由可信的密钥管理器把 API Key 直接通过管道送入以下命令的标准输入。不要把密钥写进命令、环境变量或 MCP 配置。命令拒绝在终端中交互输入，也不会覆盖已有项目。
+
+```sh
+air-mail-mcp --config /etc/air-mail/policy.json --import-keychain
+```
+
+- 钥匙串项目名为 `Air Mail MCP - mail-lab-01`。程序按解析后的完整策略和自定义 CA 内容查找密钥。站点、工具范围、配额、接收公钥等变化后需要重新导入。先验证新策略，再撤销不再使用的服务端 Key 和本机旧项目。替换临时签名的程序后，macOS 可能要求重新允许访问该项目。仅对核实过的程序授权。
+- 在这个模式下，预览标注 `local_approval_required: true`。即使提交了有效的确认码，服务也要在 Mac 上发起设备所有者认证。核对操作、域名、数量、配额和 `preview_id` 后再批准。拒绝、等待超过 75 秒或系统无法认证都会停止写入。授权后重新读取目录，继续核对确认码有效期与目标状态。无人值守的机器应保留只读。
+- 如果希望私钥也保存在本机，下面三个命令分别生成、查看公钥和解密。私钥单独放在 `Air Mail Delivery` 项，解密时需通过本机认证。新建后应保留受保护的恢复途径。仅凭公钥无法恢复私钥，丢失私钥后需要重新设置未交付的密码。
+
+```sh
+air-mail-delivery keygen-keychain mail-lab-01
+air-mail-delivery public-keychain mail-lab-01
+air-mail-delivery open-keychain mail-lab-01 credentials.age new-credentials.json
+```
 
 ## 3. 开放批量开户
 
@@ -78,7 +98,7 @@ air-mail-delivery public recipient.key
 
 `name` 和 `names` 仅填 @ 前面的部分，例如 `user001`。使用小写 ASCII 字母、数字、点、短横线和下划线。开户和改密由服务生成独立密码，工具不接受明文密码。
 
-写操作首次调用省略 `confirm`。查看 `preview`、`ready`、`items` 与 `consequence`，无可执行项时没有确认码。获批后以原参数再调用一次，加上返回的 `confirm`。确认码有效期 5 分钟，绑定当前策略、执行身份和计划，成功领取后即失效。新的写操作会使此前的其他预览失效。目标发生相关变更时需要重新预览。**同一客户端能完成两次调用，确认码本身无法证明人已批准。** 请在客户端执行审批，避免同时在其他管理入口操作相同账号。
+写操作首次调用省略 `confirm`。查看 `preview`、`preview_id`、`ready`、`items` 与 `consequence`，无可执行项时没有确认码。获批后以原参数再调用一次，加上返回的 `confirm`。确认码有效期 5 分钟，绑定当前策略、执行身份和计划，成功领取后即失效。新的写操作会使此前的其他预览失效。目标发生相关变更时需要重新预览。**同一客户端能完成两次调用，确认码本身无法证明人已批准。** 钥匙串模式会额外要求本机认证，文件模式应在客户端执行审批。避免同时在其他管理入口操作相同账号。
 
 ## 5. 交付与故障处理
 

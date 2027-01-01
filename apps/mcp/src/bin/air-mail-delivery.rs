@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //! Offline recipient utility. This binary has no MCP tools or server credentials.
+#[cfg(target_os = "macos")]
+#[path = "../macos.rs"]
+mod macos;
 use age::{pq::Identity, secrecy::ExposeSecret};
 use std::{
     env,
@@ -32,6 +35,27 @@ fn identity(path: &str) -> Result<Identity, &'static str> {
         .map_err(|_| "invalid age identity")
 }
 
+fn decrypt(k: &Identity, cipher: &str, out: &str) -> Result<(), &'static str> {
+    let data = fs::read(cipher).map_err(|_| "unreadable delivery")?;
+    let clear = Zeroizing::new(age::decrypt(k, &data).map_err(|_| "cannot decrypt delivery")?);
+    create(out, &clear)
+}
+
+#[cfg(target_os = "macos")]
+const SERVICE: &str = "Air Mail Delivery";
+
+#[cfg(target_os = "macos")]
+fn local_identity(label: &str) -> Result<Identity, &'static str> {
+    if !macos::valid_label(label) {
+        return Err("invalid keychain label");
+    }
+    let bytes = macos::read(SERVICE, label)?;
+    std::str::from_utf8(&bytes)
+        .map_err(|_| "invalid identity")?
+        .parse()
+        .map_err(|_| "invalid identity")
+}
+
 fn run() -> Result<(), &'static str> {
     let args: Vec<_> = env::args().skip(1).collect();
     match args.as_slice() {
@@ -42,14 +66,33 @@ fn run() -> Result<(), &'static str> {
             println!("{}", k.to_public());
         }
         [cmd, path] if cmd == "public" => println!("{}", identity(path)?.to_public()),
-        [cmd, path, cipher, out] if cmd == "open" => {
-            let data = fs::read(cipher).map_err(|_| "unreadable delivery")?;
-            let clear = Zeroizing::new(
-                age::decrypt(&identity(path)?, &data).map_err(|_| "cannot decrypt delivery")?,
-            );
-            create(out, &clear)?;
+        [cmd, path, cipher, out] if cmd == "open" => decrypt(&identity(path)?, cipher, out)?,
+        #[cfg(target_os = "macos")]
+        [cmd, label] if cmd == "keygen-keychain" && macos::valid_label(label) => {
+            let k = Identity::generate();
+            macos::add(SERVICE, label, k.to_string().expose_secret().as_bytes())?;
+            let public = local_identity(label)?.to_public().to_string();
+            if public != k.to_public().to_string() {
+                return Err("keychain readback failed");
+            }
+            println!("{public}");
+        }
+        #[cfg(target_os = "macos")]
+        [cmd, label] if cmd == "public-keychain" => {
+            println!("{}", local_identity(label)?.to_public())
+        }
+        #[cfg(target_os = "macos")]
+        [cmd, label, cipher, out] if cmd == "open-keychain" && macos::valid_label(label) => {
+            macos::approve(&format!(
+                "Air Mail · 使用 {label} 解密邮箱密码并写入新的明文文件"
+            ))?;
+            decrypt(&local_identity(label)?, cipher, out)?;
         }
         _ => {
+            #[cfg(target_os = "macos")]
+            eprintln!(
+                "macOS: air-mail-delivery keygen-keychain LABEL | public-keychain LABEL | open-keychain LABEL FILE.age NEW.json"
+            );
             return Err(
                 "usage: air-mail-delivery keygen IDENTITY | public IDENTITY | open IDENTITY FILE.age NEW.json",
             );

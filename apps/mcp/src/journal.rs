@@ -133,7 +133,7 @@ impl<'a> Journal<'a> {
         Ok(id)
     }
 
-    pub fn claim(&self, id: &str, digest: &str) -> Result<Operation> {
+    pub fn verify(&self, id: &str, digest: &str) -> Result<()> {
         let path = self.dir.join("previews").join(id);
         let ticket: Ticket =
             serde_json::from_slice(&fs::read(&path).map_err(|_| "unknown_or_used_confirmation")?)
@@ -145,6 +145,12 @@ impl<'a> Journal<'a> {
         {
             return Err("stale_confirmation_preview_again");
         }
+        Ok(())
+    }
+
+    pub fn claim(&self, id: &str, digest: &str) -> Result<Operation> {
+        self.verify(id, digest)?;
+        let path = self.dir.join("previews").join(id);
         let home = self.dir.join(id);
         fs::DirBuilder::new()
             .mode(0o700)

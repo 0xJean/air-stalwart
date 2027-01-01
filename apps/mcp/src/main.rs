@@ -1,8 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 mod apply;
+mod credentials;
 mod input;
 mod jmap;
 mod journal;
+#[cfg(target_os = "macos")]
+mod macos;
 mod plan;
 mod policy;
 
@@ -134,12 +137,18 @@ async fn run() -> Result<()> {
     let (config, check) = match args.as_slice() {
         [flag, path] if flag == "--config" => (path, false),
         [flag, path, arg] if flag == "--config" && arg == "--check" => (path, true),
+        #[cfg(target_os = "macos")]
+        [flag, path, arg] if flag == "--config" && arg == "--import-keychain" => {
+            return credentials::import(&Policy::load(Path::new(path))?);
+        }
         [arg] if arg == "--version" => {
             println!("air-mail-mcp {}", env!("CARGO_PKG_VERSION"));
             return Ok(());
         }
         [arg] if arg == "--help" => {
             println!("air-mail-mcp --config <file> [--check]");
+            #[cfg(target_os = "macos")]
+            println!("air-mail-mcp --config <file> --import-keychain  (read key from a pipe)");
             return Ok(());
         }
         _ => return Err("usage: air-mail-mcp --config <file> [--check]"),

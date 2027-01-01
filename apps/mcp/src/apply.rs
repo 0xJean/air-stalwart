@@ -123,8 +123,27 @@ pub async fn run(p: &Policy, c: Change) -> Result<Value> {
         } else {
             Some(journal.preview(digest)?)
         };
-        return Ok(plan.preview(token.as_deref()));
+        let mut preview = plan.preview(token.as_deref());
+        preview["local_approval_required"] = json!(p.api_key_keychain.is_some());
+        return Ok(preview);
     };
+    #[cfg(target_os = "macos")]
+    if p.api_key_keychain.is_some() {
+        journal.verify(id, &digest)?;
+        let reason = plan.approval_reason(id);
+        tokio::task::spawn_blocking(move || crate::macos::approve(&reason))
+            .await
+            .map_err(|_| "local_approval_unavailable")??;
+        // While the system dialog was open, other administrators could have
+        // changed the target or its permissions. Check again under the lock.
+        let fresh = Directory::read(&client, &c.domain)
+            .await?
+            .plan(p, &client, &c)
+            .await?;
+        if journal.fingerprint(p, &fresh)? != digest {
+            return Err("stale_confirmation_preview_again");
+        }
+    }
     let op = journal.claim(id, &digest)?;
     let result = execute(p, &client, &op, &plan, &ready).await;
     drop(journal);

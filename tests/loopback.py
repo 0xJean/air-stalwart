@@ -5,6 +5,7 @@ import contextlib
 import gzip
 import hashlib
 import http.server
+import json
 import ssl
 import subprocess
 import tempfile
@@ -67,6 +68,22 @@ def connect(lab):
                 self.close_connection = True
                 return
             lines = head.decode("latin1").split("\r\n")
+            # Some Stalwart 1.4 installations omit unset optional references.
+            # Only change GET object projections, never touch Account/set acknowledgements.
+            if getattr(lab, "omit_unset_ids", False) and any(
+                method in body for method in [b'"x:Account/get"', b'"x:Domain/get"']
+            ):
+                if any(line.lower() == "content-encoding: gzip" for line in lines):
+                    data = gzip.decompress(data)
+                    skip.add("content-encoding")
+                response = json.loads(data)
+                for method, result, _ in response.get("methodResponses", []):
+                    if method in ("x:Account/get", "x:Domain/get"):
+                        for obj in result["list"]:
+                            for key in ("directoryId", "memberTenantId", "externalId"):
+                                if obj.get(key) is None:
+                                    obj.pop(key, None)
+                data = json.dumps(response).encode()
             # Mirror the gateway's single markup insertion without touching the sign-in scripts.
             theme = getattr(lab, "theme", None)
             if theme and self.path.split("?", 1)[0] == "/login" and lines[0].split()[1] == "200":

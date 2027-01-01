@@ -157,6 +157,10 @@ def run(server, work, binaries):
     private(conf, json.dumps({**policy, "allowed_actions": ACTIONS}))
     check = subprocess.run([binary, "--config", conf, "--check"], capture_output=True, check=True)
     require(json.loads(check.stdout)["connected"], "check mode")
+    server.omit_unset_ids = True
+    check = subprocess.run([binary, "--config", conf, "--check"], capture_output=True, check=True)
+    require(json.loads(check.stdout)["connected"], "sparse domain check")
+    print("Regular and sparse JMAP directory projections OK", flush=True)
     spec = {**target, "series": {"prefix": "user", "start": 1, "width": 3, "count": 100}, "quota_mib": 3072}
 
     def decrypt(data):
@@ -178,6 +182,10 @@ def run(server, work, binaries):
         )
         client.call(create, {**target, "names": ["same", "same"], "quota_mib": 1}, "duplicate_local_part")
         preview = client.call(create, spec)
+        require(
+            not preview["local_approval_required"] and preview["preview_id"] == preview["confirm"][:8],
+            "file-mode approval metadata",
+        )
         require(
             preview["ready"] == 100 and client.call("list_mailboxes", target)["total"] == 0, "dry run wrote"
         )
