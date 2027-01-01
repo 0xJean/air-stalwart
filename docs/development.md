@@ -17,7 +17,11 @@ npm run test:install
 npm run test:install -- --rollback /path/to/verified-original-webui.zip
 ```
 
-临时容器使用无网络模式、内存文件系统和合成账号。测试通过随机本机 HTTPS 端口访问容器内的回环接口。浏览器仅在测试上下文接受临时自签证书。测试结束销毁容器。截图写入 output/playwright，不随源码分发。WebKit 的移动视口测试无法替代 iOS 真机验收。
+临时容器使用无网络模式、内存文件系统和合成账号。测试通过随机本机 HTTPS 端口访问容器内的回环接口。浏览器仅在测试上下文接受临时自签证书。测试结束销毁容器。WebKit 的移动视口测试无法替代 iOS 真机验收。
+
+## 更新项目首页
+
+同步维护 [中文](../README.md)和 [English](../README.en.md) 两版。测试截图默认写入 `output/playwright`，不会自动发布。只选用隔离实例的合成数据，逐张检查域名、账号、输入框和地址栏后，再将选中的图片放入 `docs/assets`。新增文件须列入 `scripts/check.py` 的源码清单。构建后检查两版首页在源码包中都能离线显示图片。
 
 ## 汉化范围
 

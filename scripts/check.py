@@ -9,8 +9,12 @@ from upstream import LOCK, PIN, ROOT, SEL, URL, digest
 
 ADMIN = ROOT / "apps/admin"
 EXTRA = """
-.gitignore LICENSE README.md NOTICE.md upstream.json package.json package-lock.json
-docs/install.md docs/development.md .github/workflows/ci.yml
+.gitignore LICENSE README.md README.en.md NOTICE.md upstream.json package.json package-lock.json
+docs/install.md docs/install.en.md docs/development.md .github/workflows/ci.yml
+docs/assets/air.svg docs/assets/admin-zh.png docs/assets/admin-en.png
+docs/assets/account-zh.png docs/assets/account-en.png
+docs/assets/create-zh.png docs/assets/create-en.png
+docs/assets/login-blue.png docs/assets/login-lagoon.png
 apps/admin/public/logo.svg apps/admin/src/components/common/AirTools.tsx
 apps/admin/src/i18n/labels.ts
 apps/mcp/.gitignore apps/mcp/Cargo.toml apps/mcp/Cargo.lock apps/mcp/README.md
