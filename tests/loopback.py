@@ -9,6 +9,7 @@ import ssl
 import subprocess
 import tempfile
 import threading
+from pathlib import Path
 
 
 @contextlib.contextmanager
@@ -18,9 +19,8 @@ def connect(lab):
             pass
 
         def do_GET(self):
-            if self.headers.get(
-                "Host"
-            ) != f"127.0.0.1:{self.server.server_port}" or not self.path.startswith("/"):
+            local = f"127.0.0.1:{self.server.server_port}"
+            if self.headers.get("Host") != local or not self.path.startswith("/"):
                 return self.send_error(400)
             n = int(self.headers.get("Content-Length", "0"))
             if n < 0 or n > 2**20:
@@ -43,8 +43,10 @@ def connect(lab):
                 lab.name,
                 "sh",
                 "-ec",
-                'head -c "$1" >"/tmp/$2.req"; trap \'rm -f "/tmp/$2.req"\' EXIT; '
-                'exec 3<"/tmp/$2.req"; curl -q --insecure --max-time 15 -gsSi --http1.1 --header @/dev/fd/3 -X "$3" "$4" ${5:+"$5"} ${6:+"$6"}',
+                (
+                    'head -c "$1" >"/tmp/$2.req"; trap \'rm -f "/tmp/$2.req"\' EXIT; '
+                    'exec 3<"/tmp/$2.req"; curl -q --insecure --max-time 15 -gsSi --http1.1 --header @/dev/fd/3 -X "$3" "$4" ${5:+"$5"} ${6:+"$6"}'
+                ),
                 "http",
                 str(len(headers.encode())),
                 str(threading.get_ident()),
@@ -53,10 +55,17 @@ def connect(lab):
             ]
             if body:
                 args.extend(["--data-binary", "@-"])
-            proc = subprocess.run(args, input=headers.encode() + body, capture_output=True, timeout=20)
+            proc = subprocess.run(
+                args, check=False, input=headers.encode() + body, capture_output=True, timeout=20
+            )
             if proc.returncode or not proc.stdout.startswith(b"HTTP/"):
                 return self.send_error(503)
             head, _, data = proc.stdout.partition(b"\r\n\r\n")
+            # Simulate a disconnect *after* Stalwart committed a synthetic batch.
+            if getattr(lab, "drop_next_set_reply", False) and b'"x:Account/set"' in body:
+                lab.drop_next_set_reply = False
+                self.close_connection = True
+                return
             lines = head.decode("latin1").split("\r\n")
             # Mirror the gateway's single markup insertion without touching the sign-in scripts.
             theme = getattr(lab, "theme", None)
@@ -97,6 +106,8 @@ def connect(lab):
                     "/CN=127.0.0.1",
                     "-addext",
                     "subjectAltName=IP:127.0.0.1",
+                    "-addext",
+                    "basicConstraints=critical,CA:FALSE",
                     "-keyout",
                     key,
                     "-out",
@@ -109,6 +120,7 @@ def connect(lab):
             lab.spki = base64.b64encode(hashlib.sha256(pubkey).digest()).decode()
             server = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
             server.load_cert_chain(cert, key)
+            lab.ca_certificate = Path(cert).read_bytes()
             lab.client = ssl.create_default_context(cafile=cert)
             listener.socket = server.wrap_socket(listener.socket, server_side=True)
         thread = threading.Thread(target=listener.serve_forever, daemon=True)

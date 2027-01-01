@@ -4,7 +4,9 @@
 
 应用提供管理后台和个人设置，并可在网关为 Stalwart 的独立登录页加载同源样式。密码、多因素认证、通行密钥和授权继续由 Stalwart 处理。项目不包含邮箱收发客户端和企业版专用模块。
 
-使用 Node.js 22.22.1、npm 10、Python 3.11+。从源码包解压后在当前目录执行
+[Air Mail MCP](apps/mcp/README.md) 是独立的 Rust 工具，可让 Agent 通过 Stalwart 管理接口查询邮箱、批量开户、修改配额、重置密码和停用账号。默认只读。它需要单独配置和启动，部署 webui.zip 不会启动 MCP 或开放写入权限。
+
+构建管理界面需要 Node.js 22.22.1、npm 10、Python 3.11+。从源码包解压后在当前目录执行
 
 ```sh
 npm ci --ignore-scripts

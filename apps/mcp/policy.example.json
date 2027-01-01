@@ -1,0 +1,11 @@
+{
+  "origin": "https://mail.example.test",
+  "api_key_file": "/etc/air-mail/api-key",
+  "allowed_domains": ["example.test"],
+  "allowed_prefixes": ["user"],
+  "protected_addresses": [],
+  "allowed_actions": [],
+  "max_batch": 100,
+  "max_quota_mib": 3072,
+  "data_dir": "/var/lib/air-mail"
+}

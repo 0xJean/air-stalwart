@@ -13,10 +13,14 @@ EXTRA = """
 docs/install.md docs/development.md .github/workflows/ci.yml
 apps/admin/public/logo.svg apps/admin/src/components/common/AirTools.tsx
 apps/admin/src/i18n/labels.ts
+apps/mcp/.gitignore apps/mcp/Cargo.toml apps/mcp/Cargo.lock apps/mcp/README.md
+apps/mcp/policy.example.json apps/mcp/client.example.json
+apps/mcp/src/main.rs apps/mcp/src/apply.rs apps/mcp/src/input.rs apps/mcp/src/jmap.rs
+apps/mcp/src/journal.rs apps/mcp/src/plan.rs apps/mcp/src/policy.rs apps/mcp/src/bin/air-mail-delivery.rs
 packages/tokens/design.json packages/icons/wave.svg packages/themes/variables.css
 packages/themes/admin.css packages/ui/layout.css packages/ui/auth.css packages/i18n/zh.json packages/i18n/schema.zh.json
 scripts/check.py scripts/package.py scripts/tokens.mjs scripts/upstream.py
-tests/lab.py tests/loopback.py tests/browser.mjs tests/ui.test.mjs
+tests/lab.py tests/loopback.py tests/browser.mjs tests/ui.test.mjs tests/mcp.py
 """.split()
 
 
@@ -36,7 +40,10 @@ def load_source():
     for base in (ROOT, ADMIN):
         require(not list(base.glob(".env*")), "Remove local env files before packaging")
     paths = set(EXTRA) | {"apps/admin/" + p for p in lock["files"]}
-    for folder in (ADMIN / "src", ADMIN / "public", ROOT / "packages", ROOT / "tests", ROOT / "scripts"):
+    for folder in (
+        ADMIN / "src", ADMIN / "public", ROOT / "apps/mcp/src",
+        ROOT / "packages", ROOT / "tests", ROOT / "scripts",
+    ):
         for item in folder.rglob("*"):
             if item.is_file() and "__pycache__" not in item.parts and item.name != ".DS_Store":
                 require(item.relative_to(ROOT).as_posix() in paths, "Unreviewed input: " + item.name)
@@ -45,6 +52,8 @@ def load_source():
         path = ROOT / name
         require(path.resolve() == path and path.is_file(), "Invalid source path: " + name)
         data = path.read_bytes()
+        if name.startswith("apps/mcp/src/"):
+            require(data.startswith(b"// SPDX-License-Identifier: AGPL-3.0-only"), "Review license: " + name)
         if name.startswith("apps/admin/"):
             rel = path.relative_to(ADMIN).as_posix()
             require(rel not in lock["excluded"] and ".sel." not in name, "Excluded module: " + name)

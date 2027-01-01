@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "air-mail": {
+      "command": "/opt/air-mail/air-mail-mcp",
+      "args": ["--config", "/etc/air-mail/policy.json"]
+    }
+  }
+}
